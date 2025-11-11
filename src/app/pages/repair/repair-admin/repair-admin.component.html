@@ -1,0 +1,932 @@
+<!-- Header Section -->
+<div class="header">
+  <div class="header-content">
+    <button class="back-btn" (click)="goBack()">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="header-title">
+      <h1>ระบบจัดการซ่อมแซม</h1>
+      <p>Admin Dashboard - หน่วยงานอาคารสถานที่</p>
+    </div>
+    <div class="header-actions">
+      <div class="user-info">
+        <i class="fas fa-user-shield"></i>
+        <span>{{ currentUser.name }} ({{ getUserRoleText() }})</span>
+      </div>
+      <button class="btn-logout" (click)="logout()">
+        <i class="fas fa-sign-out-alt"></i>
+        ออกจากระบบ
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Quick Stats Section -->
+  <div class="stats-section">
+    <div class="stats-grid">
+      <div class="stat-card urgent">
+        <div class="stat-icon">
+          <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ getUrgentRepairs() }}</h3>
+          <p>งานเร่งด่วน</p>
+          <div class="stat-action">
+            <button class="btn-stat" (click)="viewUrgentRepairs()">
+              <i class="fas fa-eye"></i>
+              ดูรายการ
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <div class="stat-card pending">
+        <div class="stat-icon">
+          <i class="fas fa-clock"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ getPendingRepairs() }}</h3>
+          <p>รอมอบหมาย</p>
+          <div class="stat-action">
+            <button class="btn-stat" (click)="viewPendingRepairs()">
+              <i class="fas fa-user-plus"></i>
+              มอบหมาย
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <div class="stat-card progress">
+        <div class="stat-icon">
+          <i class="fas fa-cog"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ getInProgressRepairs() }}</h3>
+          <p>กำลังดำเนินการ</p>
+          <div class="stat-action">
+            <button class="btn-stat" (click)="viewInProgressRepairs()">
+              <i class="fas fa-tasks"></i>
+              ติดตาม
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <div class="stat-card completed">
+        <div class="stat-icon">
+          <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ getTodayCompletedRepairs() }}</h3>
+          <p>เสร็จวันนี้</p>
+          <div class="stat-action">
+            <button class="btn-stat" (click)="viewCompletedRepairs()">
+              <i class="fas fa-chart-line"></i>
+              รายงาน
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Tabs -->
+  <div class="tabs-section">
+    <div class="tab-headers">
+      <button 
+        class="tab-header"
+        [class.active]="activeTab === 'dashboard'"
+        (click)="setActiveTab('dashboard')">
+        <i class="fas fa-tachometer-alt"></i>
+        Dashboard
+      </button>
+      <button 
+        class="tab-header"
+        [class.active]="activeTab === 'requests'"
+        (click)="setActiveTab('requests')">
+        <i class="fas fa-list"></i>
+        คำขอซ่อม
+        <span class="tab-badge" *ngIf="getPendingRepairs() > 0">{{ getPendingRepairs() }}</span>
+      </button>
+      <button 
+        class="tab-header"
+        [class.active]="activeTab === 'technicians'"
+        (click)="setActiveTab('technicians')">
+        <i class="fas fa-users"></i>
+        ช่างและทีมงาน
+      </button>
+      <button 
+        class="tab-header"
+        [class.active]="activeTab === 'reports'"
+        (click)="setActiveTab('reports')">
+        <i class="fas fa-chart-bar"></i>
+        รายงาน
+      </button>
+      <button 
+        class="tab-header"
+        [class.active]="activeTab === 'settings'"
+        (click)="setActiveTab('settings')">
+        <i class="fas fa-cog"></i>
+        ตั้งค่า
+      </button>
+    </div>
+
+    <!-- Dashboard Tab -->
+    <div class="tab-content" *ngIf="activeTab === 'dashboard'">
+      <div class="dashboard-grid">
+        <!-- Recent Activities -->
+        <div class="dashboard-card activities-card">
+          <div class="card-header">
+            <h3>กิจกรรมล่าสุด</h3>
+            <button class="btn-refresh" (click)="refreshData()">
+              <i class="fas fa-sync-alt"></i>
+            </button>
+          </div>
+          <div class="activities-list">
+            <div 
+              class="activity-item"
+              *ngFor="let activity of recentActivities; trackBy: trackByActivityId">
+              <div class="activity-avatar">
+                <i [class]="getActivityIcon(activity.type)"></i>
+              </div>
+              <div class="activity-content">
+                <p class="activity-text">{{ activity.description }}</p>
+                <span class="activity-time">{{ getTimeAgo(activity.timestamp) }}</span>
+              </div>
+              <div class="activity-status" [class]="activity.status">
+                {{ getStatusText(activity.status) }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Urgent Repairs -->
+        <div class="dashboard-card urgent-card">
+          <div class="card-header">
+            <h3>งานเร่งด่วน</h3>
+            <span class="urgent-count">{{ urgentRepairsList.length }} รายการ</span>
+          </div>
+          <div class="urgent-list">
+            <div 
+              class="urgent-item"
+              *ngFor="let repair of urgentRepairsList; trackBy: trackByRepairId"
+              (click)="viewRepairDetails(repair)">
+              <div class="urgent-priority" [class]="repair.priority">
+                <i class="fas fa-exclamation-triangle"></i>
+              </div>
+              <div class="urgent-content">
+                <h4>{{ repair.title }}</h4>
+                <p>{{ repair.location }}</p>
+                <span class="urgent-time">{{ getTimeAgo(repair.createdDate) }}</span>
+              </div>
+              <button class="btn-assign" (click)="quickAssign(repair); $event.stopPropagation()">
+                <i class="fas fa-user-plus"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Performance Chart -->
+        <div class="dashboard-card chart-card">
+          <div class="card-header">
+            <h3>ผลงานรายสัปดาห์</h3>
+            <select [(ngModel)]="chartPeriod" (change)="updateChart()">
+              <option value="week">7 วันที่ผ่านมา</option>
+              <option value="month">30 วันที่ผ่านมา</option>
+              <option value="quarter">3 เดือนที่ผ่านมา</option>
+            </select>
+          </div>
+          <div class="chart-container">
+            <canvas #performanceChart></canvas>
+          </div>
+        </div>
+
+        <!-- Technician Status -->
+        <div class="dashboard-card technicians-card">
+          <div class="card-header">
+            <h3>สถานะช่าง</h3>
+            <button class="btn-manage" (click)="setActiveTab('technicians')">
+              จัดการ
+            </button>
+          </div>
+          <div class="technicians-list">
+            <div 
+              class="technician-item"
+              *ngFor="let tech of technicians; trackBy: trackByTechnicianId">
+              <div class="tech-avatar">
+                <img [src]="tech.avatar || '/assets/default-avatar.png'" [alt]="tech.name">
+                <div class="tech-status" [class]="tech.status"></div>
+              </div>
+              <div class="tech-info">
+                <h4>{{ tech.name }}</h4>
+                <p>{{ tech.specialty }}</p>
+                <span class="tech-workload">งาน: {{ tech.currentWorkload }}/{{ tech.maxWorkload }}</span>
+              </div>
+              <div class="tech-actions">
+                <button class="btn-contact" (click)="contactTechnician(tech)">
+                  <i class="fas fa-phone"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Requests Tab -->
+    <div class="tab-content" *ngIf="activeTab === 'requests'">
+      <div class="requests-section">
+        <!-- Filters -->
+        <div class="filters-bar">
+          <div class="filter-group">
+            <label>สถานะ:</label>
+            <select [(ngModel)]="requestFilter.status" (change)="applyFilters()">
+              <option value="">ทั้งหมด</option>
+              <option value="pending">รอมอบหมาย</option>
+              <option value="assigned">มอบหมายแล้ว</option>
+              <option value="progress">กำลังดำเนินการ</option>
+              <option value="completed">เสร็จสิ้น</option>
+              <option value="cancelled">ยกเลิก</option>
+            </select>
+          </div>
+          
+          <div class="filter-group">
+            <label>ความเร่งด่วน:</label>
+            <select [(ngModel)]="requestFilter.priority" (change)="applyFilters()">
+              <option value="">ทั้งหมด</option>
+              <option value="high">สูง</option>
+              <option value="medium">ปานกลาง</option>
+              <option value="low">ต่ำ</option>
+            </select>
+          </div>
+          
+          <div class="filter-group">
+            <label>หมวดหมู่:</label>
+            <select [(ngModel)]="requestFilter.category" (change)="applyFilters()">
+              <option value="">ทั้งหมด</option>
+              <option value="electrical">ไฟฟ้า</option>
+              <option value="plumbing">ประปา</option>
+              <option value="construction">โครงสร้าง</option>
+              <option value="audiovisual">โสตทัศนูปกรณ์</option>
+            </select>
+          </div>
+          
+          <div class="filter-group search-group">
+            <label>ค้นหา:</label>
+            <input 
+              type="text" 
+              [(ngModel)]="requestFilter.search"
+              (input)="applyFilters()"
+              placeholder="ค้นหาด้วยเลขที่หรือหัวข้อ">
+          </div>
+        </div>
+
+        <!-- Requests List -->
+        <div class="requests-list">
+          <div 
+            class="request-card"
+            *ngFor="let request of filteredRequests; trackBy: trackByRepairId"
+            [class.overdue]="isOverdue(request)">
+            
+            <div class="request-header">
+              <div class="request-id">
+                <span class="ticket-number">{{ request.ticketNumber }}</span>
+                <div class="priority-badge" [class]="request.priority">
+                  {{ getPriorityText(request.priority) }}
+                </div>
+              </div>
+              <div class="request-actions">
+                <button 
+                  class="action-btn assign-btn"
+                  *ngIf="request.status === 'pending'"
+                  (click)="assignRepair(request)">
+                  <i class="fas fa-user-plus"></i>
+                  มอบหมาย
+                </button>
+                <button 
+                  class="action-btn status-btn"
+                  *ngIf="request.status !== 'pending'"
+                  (click)="updateStatus(request)">
+                  <i class="fas fa-edit"></i>
+                  อัพเดท
+                </button>
+                <button 
+                  class="action-btn view-btn"
+                  (click)="viewRepairDetails(request)">
+                  <i class="fas fa-eye"></i>
+                  ดูรายละเอียด
+                </button>
+              </div>
+            </div>
+
+            <div class="request-content">
+              <h4>{{ request.title }}</h4>
+              <div class="request-details">
+                <div class="detail-row">
+                  <span class="label">สถานที่:</span>
+                  <span class="value">{{ request.location }}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="label">ผู้แจ้ง:</span>
+                  <span class="value">{{ request.reporterName }}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="label">วันที่แจ้ง:</span>
+                  <span class="value">{{ request.createdDate | date:'dd/MM/yyyy HH:mm' }}</span>
+                </div>
+                <div class="detail-row" *ngIf="request.assignedTo">
+                  <span class="label">ผู้รับผิดชอบ:</span>
+                  <span class="value">{{ request.assignedTo }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="request-footer">
+              <div class="status-info">
+                <div class="status-badge" [class]="request.status">
+                  <i [class]="getStatusIcon(request.status)"></i>
+                  {{ getStatusText(request.status) }}
+                </div>
+                <div class="time-info">
+                  <span class="time-elapsed">{{ getTimeAgo(request.updatedDate) }}</span>
+                  <span class="overdue-warning" *ngIf="isOverdue(request)">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    เกินกำหนด
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-state" *ngIf="filteredRequests.length === 0">
+          <i class="fas fa-inbox"></i>
+          <h3>ไม่พบคำขอซ่อมที่ตรงกับเงื่อนไข</h3>
+          <p>ลองปรับเปลี่ยนตัวกรองเพื่อดูรายการอื่น</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Technicians Tab -->
+    <div class="tab-content" *ngIf="activeTab === 'technicians'">
+      <div class="technicians-section">
+        <div class="section-header">
+          <h3>จัดการช่างและทีมงาน</h3>
+          <button class="btn-add-tech" (click)="addTechnician()">
+            <i class="fas fa-plus"></i>
+            เพิ่มช่าง
+          </button>
+        </div>
+
+        <div class="technicians-grid">
+          <div 
+            class="technician-card"
+            *ngFor="let tech of technicians; trackBy: trackByTechnicianId">
+            
+            <div class="tech-card-header">
+              <div class="tech-avatar-large">
+                <img [src]="tech.avatar || '/assets/default-avatar.png'" [alt]="tech.name">
+                <div class="tech-status-indicator" [class]="tech.status"></div>
+              </div>
+              <div class="tech-basic-info">
+                <h4>{{ tech.name }}</h4>
+                <p class="tech-specialty">{{ tech.specialty }}</p>
+                <p class="tech-contact">{{ tech.phone }}</p>
+              </div>
+            </div>
+
+            <div class="tech-card-content">
+              <div class="workload-section">
+                <div class="workload-header">
+                  <span>ภาระงาน</span>
+                  <span class="workload-ratio">{{ tech.currentWorkload }}/{{ tech.maxWorkload }}</span>
+                </div>
+                <div class="workload-bar">
+                  <div 
+                    class="workload-fill"
+                    [style.width.%]="getWorkloadPercentage(tech)"
+                    [class.overload]="tech.currentWorkload > tech.maxWorkload"></div>
+                </div>
+              </div>
+
+              <div class="performance-section">
+                <div class="performance-metric">
+                  <span class="metric-label">งานเสร็จเดือนนี้:</span>
+                  <span class="metric-value">{{ tech.monthlyCompleted }}</span>
+                </div>
+                <div class="performance-metric">
+                  <span class="metric-label">คะแนนเฉลี่ย:</span>
+                  <span class="metric-value">{{ tech.averageRating }}/5</span>
+                </div>
+              </div>
+
+              <div class="current-tasks" *ngIf="tech.currentTasks && tech.currentTasks.length > 0">
+                <h5>งานปัจจุบัน</h5>
+                <div class="task-list">
+                  <div 
+                    class="task-item"
+                    *ngFor="let task of tech.currentTasks; trackBy: trackByTaskId">
+                    <span class="task-title">{{ task.title }}</span>
+                    <span class="task-location">{{ task.location }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="tech-card-actions">
+              <button class="btn-tech-action" (click)="viewTechnicianDetails(tech)">
+                <i class="fas fa-eye"></i>
+                ดูรายละเอียด
+              </button>
+              <button class="btn-tech-action" (click)="assignToTechnician(tech)">
+                <i class="fas fa-plus-circle"></i>
+                มอบหมายงาน
+              </button>
+              <button class="btn-tech-action" (click)="contactTechnician(tech)">
+                <i class="fas fa-phone"></i>
+                ติดต่อ
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reports Tab -->
+    <div class="tab-content" *ngIf="activeTab === 'reports'">
+      <div class="reports-section">
+        <div class="reports-grid">
+          <!-- Summary Report -->
+          <div class="report-card summary-report">
+            <div class="report-header">
+              <h3>สรุปรายงาน</h3>
+              <select [(ngModel)]="reportPeriod" (change)="generateReports()">
+                <option value="week">สัปดาห์นี้</option>
+                <option value="month">เดือนนี้</option>
+                <option value="quarter">ไตรมาสนี้</option>
+                <option value="year">ปีนี้</option>
+              </select>
+            </div>
+            <div class="summary-stats">
+              <div class="summary-item">
+                <span class="summary-label">คำขอทั้งหมด:</span>
+                <span class="summary-value">{{ reportData.totalRequests }}</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">เสร็จสิ้น:</span>
+                <span class="summary-value success">{{ reportData.completedRequests }}</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">เฉลี่ยต่อวัน:</span>
+                <span class="summary-value">{{ reportData.averagePerDay }}</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">เวลาเฉลี่ย:</span>
+                <span class="summary-value">{{ reportData.averageTime }} ชม.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Category Breakdown -->
+          <div class="report-card category-report">
+            <div class="report-header">
+              <h3>แยกตามหมวดหมู่</h3>
+            </div>
+            <div class="category-stats">
+              <div 
+                class="category-item"
+                *ngFor="let category of reportData.categoryBreakdown; trackBy: trackByCategoryId">
+                <div class="category-info">
+                  <span class="category-name">{{ getCategoryText(category.name) }}</span>
+                  <span class="category-count">{{ category.count }} รายการ</span>
+                </div>
+                <div class="category-progress">
+                  <div 
+                    class="category-bar"
+                    [style.width.%]="category.percentage"></div>
+                </div>
+                <span class="category-percentage">{{ category.percentage }}%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Performance Metrics -->
+          <div class="report-card performance-report">
+            <div class="report-header">
+              <h3>ตัวชี้วัดประสิทธิภาพ</h3>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <div class="metric-icon success">
+                  <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="metric-content">
+                  <h4>{{ reportData.completionRate }}%</h4>
+                  <p>อัตราความสำเร็จ</p>
+                </div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-icon warning">
+                  <i class="fas fa-clock"></i>
+                </div>
+                <div class="metric-content">
+                  <h4>{{ reportData.onTimeRate }}%</h4>
+                  <p>ตรงเวลา</p>
+                </div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-icon info">
+                  <i class="fas fa-star"></i>
+                </div>
+                <div class="metric-content">
+                  <h4>{{ reportData.satisfactionScore }}/5</h4>
+                  <p>ความพึงพอใจ</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Export Options -->
+          <div class="report-card export-report">
+            <div class="report-header">
+              <h3>ส่งออกรายงาน</h3>
+            </div>
+            <div class="export-options">
+              <button class="export-btn" (click)="exportReport('pdf')">
+                <i class="fas fa-file-pdf"></i>
+                ส่งออก PDF
+              </button>
+              <button class="export-btn" (click)="exportReport('excel')">
+                <i class="fas fa-file-excel"></i>
+                ส่งออก Excel
+              </button>
+              <button class="export-btn" (click)="exportReport('csv')">
+                <i class="fas fa-file-csv"></i>
+                ส่งออก CSV
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Tab -->
+    <div class="tab-content" *ngIf="activeTab === 'settings'">
+      <div class="settings-section">
+        <div class="settings-grid">
+          <!-- General Settings -->
+          <div class="settings-card">
+            <div class="settings-header">
+              <h3>การตั้งค่าทั่วไป</h3>
+            </div>
+            <div class="settings-content">
+              <div class="setting-item">
+                <label>เวลาการตอบสนองเป้าหมาย (ชั่วโมง)</label>
+                <input 
+                  type="number" 
+                  [(ngModel)]="settings.responseTime"
+                  (change)="saveSettings()"
+                  min="1" max="72">
+              </div>
+              <div class="setting-item">
+                <label>จำนวนงานสูงสุดต่อช่าง</label>
+                <input 
+                  type="number" 
+                  [(ngModel)]="settings.maxWorkload"
+                  (change)="saveSettings()"
+                  min="1" max="20">
+              </div>
+              <div class="setting-item">
+                <label>การแจ้งเตือนอัตโนมัติ</label>
+                <div class="toggle-switch">
+                  <input 
+                    type="checkbox" 
+                    id="autoNotification"
+                    [(ngModel)]="settings.autoNotification"
+                    (change)="saveSettings()">
+                  <label for="autoNotification" class="toggle-label"></label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Categories Management -->
+          <div class="settings-card">
+            <div class="settings-header">
+              <h3>จัดการหมวดหมู่</h3>
+              <button class="btn-add" (click)="addCategory()">
+                <i class="fas fa-plus"></i>
+                เพิ่ม
+              </button>
+            </div>
+            <div class="categories-list">
+              <div 
+                class="category-setting-item"
+                *ngFor="let category of settings.categories; trackBy: trackByCategoryId">
+                <div class="category-info">
+                  <span class="category-name">{{ category.name }}</span>
+                  <span class="category-count">{{ category.count }} รายการ</span>
+                </div>
+                <div class="category-actions">
+                  <button class="btn-edit" (click)="editCategory(category)">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button class="btn-delete" (click)="deleteCategory(category)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Priority Settings -->
+          <div class="settings-card">
+            <div class="settings-header">
+              <h3>การตั้งค่าความเร่งด่วน</h3>
+            </div>
+            <div class="priority-settings">
+              <div class="priority-item">
+                <label>สูง - เวลาตอบสนอง (ชั่วโมง)</label>
+                <input 
+                  type="number" 
+                  [(ngModel)]="settings.prioritySettings.high"
+                  (change)="saveSettings()"
+                  min="1" max="24">
+              </div>
+              <div class="priority-item">
+                <label>ปานกลาง - เวลาตอบสนอง (ชั่วโมง)</label>
+                <input 
+                  type="number" 
+                  [(ngModel)]="settings.prioritySettings.medium"
+                  (change)="saveSettings()"
+                  min="1" max="72">
+              </div>
+              <div class="priority-item">
+                <label>ต่ำ - เวลาตอบสนอง (ชั่วโมง)</label>
+                <input 
+                  type="number" 
+                  [(ngModel)]="settings.prioritySettings.low"
+                  (change)="saveSettings()"
+                  min="1" max="168">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Assignment Modal -->
+<div class="modal-backdrop" *ngIf="assignmentModal.show" (click)="closeAssignmentModal()">
+  <div class="assignment-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>มอบหมายงานซ่อม</h3>
+      <button class="modal-close" (click)="closeAssignmentModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <div class="modal-body" *ngIf="assignmentModal.repair">
+      <div class="repair-summary">
+        <h4>{{ assignmentModal.repair.title }}</h4>
+        <p>{{ assignmentModal.repair.location }}</p>
+        <div class="priority-indicator" [class]="assignmentModal.repair.priority">
+          {{ getPriorityText(assignmentModal.repair.priority) }}
+        </div>
+      </div>
+      
+      <div class="technician-selection">
+        <h4>เลือกช่าง</h4>
+        <div class="technicians-options">
+          <div 
+            class="technician-option"
+            *ngFor="let tech of availableTechnicians; trackBy: trackByTechnicianId"
+            [class.selected]="assignmentModal.selectedTechnician?.id === tech.id"
+            (click)="selectTechnician(tech)">
+            
+            <div class="tech-option-avatar">
+              <img [src]="tech.avatar || '/assets/default-avatar.png'" [alt]="tech.name">
+              <div class="tech-status-dot" [class]="tech.status"></div>
+            </div>
+            
+            <div class="tech-option-info">
+              <h5>{{ tech.name }}</h5>
+              <p>{{ tech.specialty }}</p>
+              <div class="workload-info">
+                <span class="workload-text">ภาระงาน: {{ tech.currentWorkload }}/{{ tech.maxWorkload }}</span>
+                <div class="workload-mini-bar">
+                  <div 
+                    class="workload-mini-fill"
+                    [style.width.%]="getWorkloadPercentage(tech)"></div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="tech-option-rating">
+              <div class="rating-stars">
+                <i 
+                  *ngFor="let star of [1,2,3,4,5]; trackBy: trackByIndex"
+                  [class]="star <= (tech.averageRating ?? 0) ? 'fas fa-star' : 'far fa-star'"></i>
+              </div>
+              <span class="rating-value">{{ tech.averageRating }}/5</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="assignment-details">
+        <div class="form-group">
+          <label for="estimatedTime">เวลาที่คาดว่าจะเสร็จ</label>
+          <input 
+            type="datetime-local" 
+            id="estimatedTime"
+            [(ngModel)]="assignmentModal.estimatedCompletion"
+            class="form-input">
+        </div>
+        
+        <div class="form-group">
+          <label for="assignmentNotes">หมายเหตุ (ไม่บังคับ)</label>
+          <textarea 
+            id="assignmentNotes"
+            [(ngModel)]="assignmentModal.notes"
+            class="form-textarea"
+            placeholder="ข้อมูลเพิ่มเติมสำหรับช่าง..."
+            rows="3"></textarea>
+        </div>
+      </div>
+    </div>
+    
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="closeAssignmentModal()">
+        ยกเลิก
+      </button>
+      <button 
+        class="btn-primary"
+        [disabled]="!assignmentModal.selectedTechnician"
+        (click)="confirmAssignment()">
+        <i class="fas fa-user-plus"></i>
+        มอบหมายงาน
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Status Update Modal -->
+<div class="modal-backdrop" *ngIf="statusModal.show" (click)="closeStatusModal()">
+  <div class="status-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>อัพเดทสถานะ</h3>
+      <button class="modal-close" (click)="closeStatusModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <div class="modal-body" *ngIf="statusModal.repair">
+      <div class="repair-info">
+        <h4>{{ statusModal.repair.title }}</h4>
+        <p>{{ statusModal.repair.ticketNumber }}</p>
+      </div>
+      
+      <div class="status-options">
+        <div class="form-group">
+          <label>สถานะใหม่</label>
+          <select [(ngModel)]="statusModal.newStatus" class="form-select">
+            <option value="assigned">มอบหมายแล้ว</option>
+            <option value="progress">กำลังดำเนินการ</option>
+            <option value="completed">เสร็จสิ้น</option>
+            <option value="cancelled">ยกเลิก</option>
+          </select>
+        </div>
+        
+        <div class="form-group" *ngIf="statusModal.newStatus === 'completed'">
+          <label>ค่าใช้จ่าย (บาท)</label>
+          <input 
+            type="number" 
+            [(ngModel)]="statusModal.totalCost"
+            class="form-input"
+            min="0"
+            placeholder="0">
+        </div>
+        
+        <div class="form-group">
+          <label>หมายเหตุการอัพเดท</label>
+          <textarea 
+            [(ngModel)]="statusModal.updateNote"
+            class="form-textarea"
+            placeholder="รายละเอียดการอัพเดทสถานะ..."
+            rows="4"></textarea>
+        </div>
+      </div>
+    </div>
+    
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="closeStatusModal()">
+        ยกเลิก
+      </button>
+      <button 
+        class="btn-primary"
+        [disabled]="!statusModal.newStatus"
+        (click)="confirmStatusUpdate()">
+        <i class="fas fa-save"></i>
+        อัพเดทสถานะ
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Repair Details Modal -->
+<div class="modal-backdrop" *ngIf="detailsModal.show" (click)="closeDetailsModal()">
+  <div class="details-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>รายละเอียดการซ่อม</h3>
+      <button class="modal-close" (click)="closeDetailsModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <div class="modal-body" *ngIf="detailsModal.repair">
+      <div class="details-grid">
+        <div class="details-section">
+          <h4>ข้อมูลทั่วไป</h4>
+          <div class="details-list">
+            <div class="detail-item">
+              <span class="detail-label">เลขที่คำขอ:</span>
+              <span class="detail-value">{{ detailsModal.repair.ticketNumber }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">หัวข้อ:</span>
+              <span class="detail-value">{{ detailsModal.repair.title }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">สถานที่:</span>
+              <span class="detail-value">{{ detailsModal.repair.location }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">หมวดหมู่:</span>
+              <span class="detail-value">{{ getCategoryText(detailsModal.repair.category) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">ความเร่งด่วน:</span>
+              <span class="detail-value priority" [class]="detailsModal.repair.priority">
+                {{ getPriorityText(detailsModal.repair.priority) }}
+              </span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="details-section">
+          <h4>ผู้เกี่ยวข้อง</h4>
+          <div class="details-list">
+            <div class="detail-item">
+              <span class="detail-label">ผู้แจ้ง:</span>
+              <span class="detail-value">{{ detailsModal.repair.reporterName }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">เบอร์ติดต่อ:</span>
+              <span class="detail-value">{{ detailsModal.repair.reporterPhone }}</span>
+            </div>
+            <div class="detail-item" *ngIf="detailsModal.repair.assignedTo">
+              <span class="detail-label">ผู้รับผิดชอบ:</span>
+              <span class="detail-value">{{ detailsModal.repair.assignedTo }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="description-section">
+        <h4>รายละเอียดปัญหา</h4>
+        <p class="description-text">{{ detailsModal.repair.description }}</p>
+      </div>
+      
+      <div class="timeline-section">
+        <h4>ประวัติการดำเนินงาน</h4>
+        <div class="timeline">
+          <div 
+            class="timeline-item"
+            *ngFor="let event of detailsModal.repair.timeline; trackBy: trackByTimelineId">
+            <div class="timeline-dot" [class]="event.type"></div>
+            <div class="timeline-content">
+              <h5>{{ event.title }}</h5>
+              <p class="timeline-time">{{ event.date | date:'dd/MM/yyyy HH:mm' }}</p>
+              <p class="timeline-note" *ngIf="event.note">{{ event.note }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="printRepairDetails()">
+        <i class="fas fa-print"></i>
+        พิมพ์
+      </button>
+      <button class="btn-primary" (click)="closeDetailsModal()">
+        <i class="fas fa-check"></i>
+        ปิด
+      </button>
+    </div>
+  </div>
+</div>

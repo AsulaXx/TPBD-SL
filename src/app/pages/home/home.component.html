@@ -1,0 +1,133 @@
+<!-- Header -->
+<header class="header">
+  <div class="container">
+    <nav class="nav-container">
+      <div class="logo-section">
+        <div class="logo">
+          <i class="fas fa-building"></i>
+        </div>
+        <div class="school-info">
+          <h1>หน่วยงานอาคารสถานที่</h1>
+          <p>โรงเรียนทวีธาภิเศก (TPBD)</p>
+        </div>
+      </div>
+      <div class="nav-links">
+        <a (click)="navigateToSection('home')" class="nav-link">หน้าหลัก</a>
+        <a (click)="navigateToSection('services')" class="nav-link">บริการ</a>
+        <a (click)="navigateToSection('contact')" class="nav-link">ติดต่อ</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<!-- Hero Section -->
+<section class="hero" id="home">
+  <div class="container">
+    <h2>ยินดีต้อนรับสู่ระบบจัดการอาคารสถานที่</h2>
+    <p>ระบบออนไลน์สำหรับการแจ้งซ่อมและจองใช้อาคารสถานที่ โรงเรียนทวีธาภิเศก พร้อมให้บริการอย่างมีประสิทธิภาพ</p>
+  </div>
+</section>
+
+<!-- Services Section -->
+<section class="services" id="services">
+  <div class="container">
+    <h3>บริการของเรา</h3>
+    <div class="service-grid">
+      <div 
+        class="service-card" 
+        *ngFor="let service of services; trackBy: trackByServiceId"
+        (click)="onServiceClick(service)"
+        [class.clickable]="service.available">
+        <div class="service-icon">
+          <i [class]="service.icon"></i>
+        </div>
+        <h4>{{ service.title }}</h4>
+        <p>{{ service.description }}</p>
+        <button 
+          class="btn"
+          [class.btn-secondary]="!service.available"
+          [disabled]="!service.available">
+          <i [class]="service.buttonIcon"></i> {{ service.buttonText }}
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Quick Actions -->
+<section class="quick-actions">
+  <div class="container">
+    <h3>การดำเนินการด่วน</h3>
+    <div class="action-grid">
+      <div 
+        class="action-item" 
+        *ngFor="let action of quickActions; trackBy: trackByActionId"
+        (click)="onQuickActionClick(action)">
+        <div class="action-icon">
+          <i [class]="action.icon"></i>
+        </div>
+        <h4>{{ action.title }}</h4>
+        <p>{{ action.description }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Statistics -->
+<section class="stats">
+  <div class="container">
+    <h3>สถิติการให้บริการ</h3>
+    <div class="stats-grid">
+      <div class="stat-item">
+        <div class="stat-number">{{ stats.completedRepairs }}+</div>
+        <div class="stat-label">งานซ่อมสำเร็จ</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number">{{ stats.satisfactionRate }}%</div>
+        <div class="stat-label">ความพึงพอใจ</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number">{{ stats.averageResponseTime }}ชม.</div>
+        <div class="stat-label">เวลาตอบสนองเฉลี่ย</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number">{{ stats.servicePoints }}+</div>
+        <div class="stat-label">จุดบริการ</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer" id="contact">
+  <div class="container">
+    <div class="footer-content">
+      <div class="footer-section">
+        <h4>ติดต่อเรา</h4>
+        <p>{{ contactInfo.department }}<br>
+        {{ contactInfo.school }}<br>
+        โทร: {{ contactInfo.phone }}<br>
+        Email: {{ contactInfo.email }}</p>
+      </div>
+      
+      <div class="footer-section">
+        <h4>เวลาทำการ</h4>
+        <p>{{ contactInfo.workingHours.weekdays }}<br>
+        {{ contactInfo.workingHours.weekend }}<br>
+        {{ contactInfo.workingHours.emergency }}</p>
+      </div>
+      
+      <div class="footer-section">
+        <h4>บริการเด่น</h4>
+        <p>• ระบบแจ้งซ่อมออนไลน์<br>
+        • ติดตามสถานะงาน<br>
+        • รายงานสถิติ<br>
+        • ประเมินความพึงพอใจ</p>
+      </div>
+    </div>
+    
+    <div class="footer-bottom">
+      <p>&copy; {{ getCurrentYear() }} หน่วยงานอาคารสถานที่ โรงเรียนทวีธาภิเศก สงวนลิขสิทธิ์</p>
+    </div>
+  </div>
+</footer>

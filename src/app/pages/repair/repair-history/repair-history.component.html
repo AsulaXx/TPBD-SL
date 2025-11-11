@@ -1,0 +1,503 @@
+<!-- Header Section -->
+<div class="header">
+  <div class="header-content">
+    <button class="back-btn" (click)="goBack()">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="header-title">
+      <h1>ประวัติการซ่อม</h1>
+      <p>รายการคำขอซ่อมแซมของคุณ</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-export" (click)="exportHistory()">
+        <i class="fas fa-download"></i>
+        ส่งออกข้อมูล
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Statistics Section -->
+  <div class="stats-section">
+    <div class="stats-grid">
+      <div class="stat-card total">
+        <div class="stat-icon">
+          <i class="fas fa-clipboard-list"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ getTotalRepairs() }}</h3>
+          <p>รายการทั้งหมด</p>
+        </div>
+      </div>
+      
+      <div class="stat-card completed">
+        <div class="stat-icon">
+          <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ getCompletedRepairs() }}</h3>
+          <p>เสร็จสิ้น</p>
+        </div>
+      </div>
+      
+      <div class="stat-card pending">
+        <div class="stat-icon">
+          <i class="fas fa-clock"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ getPendingRepairs() }}</h3>
+          <p>อยู่ระหว่างดำเนินการ</p>
+        </div>
+      </div>
+      
+      <div class="stat-card satisfaction">
+        <div class="stat-icon">
+          <i class="fas fa-star"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ getAverageRating() }}/5</h3>
+          <p>คะแนนความพึงพอใจ</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters and Search Section -->
+  <div class="filters-section">
+    <div class="filters-card">
+      <div class="filters-header">
+        <h3>กรองและค้นหาข้อมูล</h3>
+        <button class="btn-clear-filters" (click)="clearFilters()" [disabled]="!hasActiveFilters()">
+          <i class="fas fa-times"></i>
+          ล้างตัวกรอง
+        </button>
+      </div>
+
+      <form [formGroup]="filterForm">
+        <div class="filters-grid">
+          <!-- Search Input -->
+          <div class="filter-group search-group">
+            <label for="searchQuery">ค้นหา</label>
+            <div class="search-input-wrapper">
+              <input 
+                type="text" 
+                id="searchQuery"
+                formControlName="searchQuery"
+                class="filter-input"
+                placeholder="ค้นหาด้วยหัวข้อ, สถานที่, หรือเลขที่คำขอ">
+              <i class="fas fa-search search-icon"></i>
+            </div>
+          </div>
+
+          <!-- Status Filter -->
+          <div class="filter-group">
+            <label for="statusFilter">สถานะ</label>
+            <select id="statusFilter" formControlName="statusFilter" class="filter-select">
+              <option value="">ทั้งหมด</option>
+              <option value="pending">รอดำเนินการ</option>
+              <option value="progress">กำลังซ่อม</option>
+              <option value="completed">เสร็จสิ้น</option>
+              <option value="cancelled">ยกเลิก</option>
+            </select>
+          </div>
+
+          <!-- Category Filter -->
+          <div class="filter-group">
+            <label for="categoryFilter">หมวดหมู่</label>
+            <select id="categoryFilter" formControlName="categoryFilter" class="filter-select">
+              <option value="">ทั้งหมด</option>
+              <option value="electrical">ไฟฟ้า</option>
+              <option value="plumbing">ประปา/สุขาภิบาล</option>
+              <option value="construction">โครงสร้าง</option>
+              <option value="audiovisual">โสตทัศนูปกรณ์</option>
+            </select>
+          </div>
+
+          <!-- Priority Filter -->
+          <div class="filter-group">
+            <label for="priorityFilter">ความเร่งด่วน</label>
+            <select id="priorityFilter" formControlName="priorityFilter" class="filter-select">
+              <option value="">ทั้งหมด</option>
+              <option value="low">ต่ำ</option>
+              <option value="medium">ปานกลาง</option>
+              <option value="high">สูง</option>
+            </select>
+          </div>
+
+          <!-- Date Range Filter -->
+          <div class="filter-group">
+            <label for="dateFrom">ตั้งแต่วันที่</label>
+            <input 
+              type="date" 
+              id="dateFrom"
+              formControlName="dateFrom"
+              class="filter-input">
+          </div>
+
+          <div class="filter-group">
+            <label for="dateTo">ถึงวันที่</label>
+            <input 
+              type="date" 
+              id="dateTo"
+              formControlName="dateTo"
+              class="filter-input">
+          </div>
+        </div>
+
+        <!-- Quick Filters -->
+        <div class="quick-filters">
+          <h4>ตัวกรองด่วน</h4>
+          <div class="quick-filter-buttons">
+            <button 
+              type="button"
+              class="quick-filter-btn"
+              [class.active]="selectedQuickFilter === 'today'"
+              (click)="applyQuickFilter('today')">
+              วันนี้
+            </button>
+            <button 
+              type="button"
+              class="quick-filter-btn"
+              [class.active]="selectedQuickFilter === 'week'"
+              (click)="applyQuickFilter('week')">
+              7 วันที่ผ่านมา
+            </button>
+            <button 
+              type="button"
+              class="quick-filter-btn"
+              [class.active]="selectedQuickFilter === 'month'"
+              (click)="applyQuickFilter('month')">
+              30 วันที่ผ่านมา
+            </button>
+            <button 
+              type="button"
+              class="quick-filter-btn"
+              [class.active]="selectedQuickFilter === 'year'"
+              (click)="applyQuickFilter('year')">
+              ปีนี้
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sort and View Options -->
+  <div class="controls-section">
+    <div class="controls-left">
+      <div class="results-count">
+        {{ filteredRepairs.length }} จาก {{ allRepairs.length }}
+      </div>
+    </div>
+    
+    <div class="controls-right">
+      <div class="sort-controls">
+        <label for="sortBy">เรียงโดย:</label>
+        <select id="sortBy" [(ngModel)]="sortBy" (change)="applySorting()" class="sort-select">
+          <option value="date-desc">วันที่ล่าสุด</option>
+          <option value="date-asc">วันที่เก่าสุด</option>
+          <option value="status">สถานะ</option>
+          <option value="priority">ความเร่งด่วน</option>
+          <option value="title">หัวข้อ</option>
+        </select>
+      </div>
+      
+      <div class="view-controls">
+        <button 
+          class="view-btn"
+          [class.active]="viewMode === 'card'"
+          (click)="setViewMode('card')">
+          <i class="fas fa-th-large"></i>
+        </button>
+        <button 
+          class="view-btn"
+          [class.active]="viewMode === 'list'"
+          (click)="setViewMode('list')">
+          <i class="fas fa-list"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History List -->
+  <div class="history-section">
+    <!-- Loading State -->
+    <div class="loading-state" *ngIf="isLoading">
+      <i class="fas fa-spinner fa-spin"></i>
+      <p>กำลังโหลดข้อมูล...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" *ngIf="!isLoading && filteredRepairs.length === 0">
+      <div class="empty-icon">
+        <i class="fas fa-inbox"></i>
+      </div>
+      <h3>{{ allRepairs.length === 0 ? 'ยังไม่มี...' : '...' }}</h3>
+      <p>{{ allRepairs.length === 0 ? 'เริ่มต้น...' : '...' }}</p>
+      <button *ngIf="allRepairs.length === 0">
+        <i class="fas fa-plus"></i>
+        แจ้งซ่อมใหม่
+      </button>
+    </div>
+
+    <!-- Card View -->
+    <div class="history-grid" *ngIf="!isLoading && filteredRepairs.length > 0 && viewMode === 'card'">
+      <div 
+        class="history-card"
+        *ngFor="let repair of paginatedRepairs; trackBy: trackByRepairId"
+        (click)="viewRepairDetails(repair)">
+        
+        <div class="card-header">
+          <div class="card-status" [class]="repair.status">
+            <i [class]="getStatusIcon(repair.status)"></i>
+            <span>{{ getStatusText(repair.status) }}</span>
+          </div>
+          <div class="card-priority" [class]="repair.priority">
+            <i class="fas fa-exclamation-triangle" *ngIf="repair.priority === 'high'"></i>
+            {{ getPriorityText(repair.priority) }}
+          </div>
+        </div>
+
+        <div class="card-content">
+          <h4>{{ repair.title }}</h4>
+          <div class="card-details">
+            <div class="detail-item">
+              <i class="fas fa-ticket-alt"></i>
+              <span>{{ repair.ticketNumber }}</span>
+            </div>
+            <div class="detail-item">
+              <i class="fas fa-map-marker-alt"></i>
+              <span>{{ repair.location }}</span>
+            </div>
+            <div class="detail-item">
+              <i class="fas fa-calendar"></i>
+              <span>{{ repair.createdDate | date:'dd/MM/yyyy' }}</span>
+            </div>
+            <div class="detail-item">
+              <i class="fas fa-folder"></i>
+              <span>{{ getCategoryText(repair.category) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-progress" *ngIf="repair.status !== 'cancelled'">
+          <div class="progress-label">
+            <span>ความคืบหน้า</span>
+            <span>{{ getProgressPercentage(repair.status) }}%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" [style.width.%]="getProgressPercentage(repair.status)"></div>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <div class="card-time">
+            <i class="fas fa-clock"></i>
+            {{ getTimeAgo(repair.updatedDate) }}
+          </div>
+          <div class="card-actions">
+            <button 
+              class="action-btn"
+              (click)="downloadReport(repair); $event.stopPropagation()"
+              [title]="'ดาวน์โหลดรายงาน'">
+              <i class="fas fa-download"></i>
+            </button>
+            <button 
+              class="action-btn"
+              (click)="shareRepair(repair); $event.stopPropagation()"
+              [title]="'แชร์'">
+              <i class="fas fa-share"></i>
+            </button>
+            <button 
+              class="action-btn rating-btn"
+              (click)="rateRepair(repair); $event.stopPropagation()"
+              [title]="'ให้คะแนน'"
+              *ngIf="repair.status === 'completed' && !repair.rating">
+              <i class="fas fa-star"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Rating Display -->
+        <div class="card-rating" *ngIf="repair.rating">
+          <div class="rating-stars">
+            <i 
+              *ngFor="let star of [1,2,3,4,5]; trackBy: trackByIndex"
+              [class]="star <= repair.rating! ? 'fas fa-star' : 'far fa-star'"></i>
+          </div>
+          <span class="rating-text">คะแนนที่ให้: {{ repair.rating }}/5</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- List View -->
+    <div class="history-list" *ngIf="!isLoading && filteredRepairs.length > 0 && viewMode === 'list'">
+      <div class="list-header">
+        <div class="list-col col-ticket">เลขที่</div>
+        <div class="list-col col-title">หัวข้อ</div>
+        <div class="list-col col-location">สถานที่</div>
+        <div class="list-col col-status">สถานะ</div>
+        <div class="list-col col-date">วันที่</div>
+        <div class="list-col col-actions">การดำเนินการ</div>
+      </div>
+
+      <div 
+        class="list-row"
+        *ngFor="let repair of paginatedRepairs; trackBy: trackByRepairId"
+        (click)="viewRepairDetails(repair)">
+        
+        <div class="list-col col-ticket">
+          <span class="ticket-number">{{ repair.ticketNumber }}</span>
+          <div class="priority-indicator" [class]="repair.priority"></div>
+        </div>
+        
+        <div class="list-col col-title">
+          <div class="title-content">
+            <h5>{{ repair.title }}</h5>
+            <p class="category-text">{{ getCategoryText(repair.category) }}</p>
+          </div>
+        </div>
+        
+        <div class="list-col col-location">
+          {{ repair.location }}
+        </div>
+        
+        <div class="list-col col-status">
+          <div class="status-badge" [class]="repair.status">
+            <i [class]="getStatusIcon(repair.status)"></i>
+            {{ getStatusText(repair.status) }}
+          </div>
+        </div>
+        
+        <div class="list-col col-date">
+          <div class="date-info">
+            <div class="created-date">{{ repair.createdDate | date:'dd/MM/yyyy' }}</div>
+            <div class="updated-date">{{ getTimeAgo(repair.updatedDate) }}</div>
+          </div>
+        </div>
+        
+        <div class="list-col col-actions">
+          <div class="list-actions">
+            <button 
+              class="action-btn-small"
+              (click)="downloadReport(repair); $event.stopPropagation()">
+              <i class="fas fa-download"></i>
+            </button>
+            <button 
+              class="action-btn-small"
+              (click)="shareRepair(repair); $event.stopPropagation()">
+              <i class="fas fa-share"></i>
+            </button>
+            <button 
+              class="action-btn-small rating-btn"
+              (click)="rateRepair(repair); $event.stopPropagation()"
+              *ngIf="repair.status === 'completed' && !repair.rating">
+              <i class="fas fa-star"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination-section" *ngIf="!isLoading && filteredRepairs.length > pageSize">
+      <div class="pagination-info">
+        แสดง {{ getStartIndex() + 1 }}-{{ getEndIndex() }} จาก {{ filteredRepairs.length }} รายการ
+      </div>
+      
+      <div class="pagination-controls">
+        <button 
+          class="page-btn"
+          [disabled]="currentPage === 1"
+          (click)="goToPage(currentPage - 1)">
+          <i class="fas fa-chevron-left"></i>
+          ก่อนหน้า
+        </button>
+        
+        <div class="page-numbers">
+          <button 
+            *ngFor="let page of getVisiblePages(); trackBy: trackByIndex"
+            class="page-number"
+            [class.active]="page === currentPage"
+            (click)="goToPage(page)">
+            {{ page }}
+          </button>
+        </div>
+        
+        <button 
+          class="page-btn"
+          [disabled]="currentPage === getTotalPages()"
+          (click)="goToPage(currentPage + 1)">
+          ถัดไป
+          <i class="fas fa-chevron-right"></i>
+        </button>
+      </div>
+
+      <div class="page-size-controls">
+        <label for="pageSize">รายการต่อหน้า:</label>
+        <select id="pageSize" [(ngModel)]="pageSize" (change)="onPageSizeChange()">
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Rating Modal -->
+<div class="modal-backdrop" *ngIf="ratingModalRepair" (click)="closeRatingModal()">
+  <div class="rating-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>ให้คะแนนความพึงพอใจ</h3>
+      <button class="modal-close" (click)="closeRatingModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <div class="modal-body">
+      <div *ngIf="ratingModalRepair">
+      <h4>{{ ratingModalRepair.title }}</h4>
+      <p>{{ ratingModalRepair.ticketNumber }}</p>
+</div>
+      
+      <div class="rating-section">
+        <h4>คะแนนความพึงพอใจโดยรวม</h4>
+        <div class="star-rating">
+          <button 
+            *ngFor="let star of [1,2,3,4,5]; trackBy: trackByIndex"
+            class="star-btn"
+            [class.selected]="star <= selectedRating"
+            (click)="setRating(star)">
+            <i class="fas fa-star"></i>
+          </button>
+        </div>
+        <p class="rating-description">{{ getRatingDescription(selectedRating) }}</p>
+      </div>
+      
+      <div class="comment-section">
+        <label for="ratingComment">ความคิดเห็นเพิ่มเติม (ไม่บังคับ)</label>
+        <textarea 
+          id="ratingComment"
+          [(ngModel)]="ratingComment"
+          class="comment-textarea"
+          placeholder="แบ่งปันประสบการณ์หรือข้อเสนอแนะของคุณ..."
+          rows="4"></textarea>
+      </div>
+    </div>
+    
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="closeRatingModal()">
+        ยกเลิก
+      </button>
+      <button 
+        class="btn-primary"
+        [disabled]="selectedRating === 0"
+        (click)="submitRating()">
+        ส่งคะแนน
+      </button>
+    </div>
+  </div>
+</div>

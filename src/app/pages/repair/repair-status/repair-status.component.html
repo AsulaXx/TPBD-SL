@@ -1,0 +1,387 @@
+<!-- Header Section -->
+<div class="header">
+  <div class="header-content">
+    <button class="back-btn" (click)="goBack()">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="header-title">
+      <h1>ตรวจสอบสถานะการซ่อม</h1>
+      <p>ติดตามความคืบหน้าของคำขอซ่อมแซม</p>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Search Section -->
+  <div class="search-section">
+    <div class="search-card">
+      <div class="search-header">
+        <div class="search-icon">
+          <i class="fas fa-search"></i>
+        </div>
+        <div class="search-title">
+          <h2>ค้นหาสถานะการซ่อม</h2>
+          <p>กรอกเลขที่คำขอหรือเบอร์โทรศัพท์เพื่อตรวจสอบสถานะ</p>
+        </div>
+      </div>
+
+      <form [formGroup]="searchForm" (ngSubmit)="onSearch()">
+        <div class="search-options">
+          <div class="option-group">
+            <input 
+              type="radio" 
+              id="searchByTicket" 
+              name="searchType" 
+              value="ticket"
+              formControlName="searchType">
+            <label for="searchByTicket">
+              <i class="fas fa-ticket-alt"></i>
+              ค้นหาด้วยเลขที่คำขอ
+            </label>
+          </div>
+          
+          <div class="option-group">
+            <input 
+              type="radio" 
+              id="searchByPhone" 
+              name="searchType" 
+              value="phone"
+              formControlName="searchType">
+            <label for="searchByPhone">
+              <i class="fas fa-phone"></i>
+              ค้นหาด้วยเบอร์โทรศัพท์
+            </label>
+          </div>
+        </div>
+
+        <div class="search-input-group">
+          <div class="input-wrapper">
+            <input 
+              type="text" 
+              formControlName="searchQuery"
+              class="search-input"
+              [placeholder]="getPlaceholder()"
+              [class.error]="hasError('searchQuery')">
+            <div class="error-message" *ngIf="hasError('searchQuery')">
+              {{ getErrorMessage('searchQuery') }}
+            </div>
+          </div>
+          
+          <button 
+            type="submit" 
+            class="search-btn"
+            [disabled]="searchForm.invalid || isSearching">
+            <i [class]="isSearching ? 'fas fa-spinner fa-spin' : 'fas fa-search'"></i>
+            {{ isSearching ? 'กำลังค้นหา...' : 'ค้นหา' }}
+          </button>
+        </div>
+
+        <div class="search-help">
+          <p><strong>คำแนะนำ:</strong></p>
+          <ul>
+            <li>เลขที่คำขอ: ตัวอย่าง R2024-001234</li>
+            <li>เบอร์โทรศัพท์: ตัวอย่าง 081-234-5678</li>
+          </ul>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Search Results Section -->
+  <div class="results-section" *ngIf="searchResults.length > 0">
+    <div class="results-header">
+      <h3>ผลการค้นหา ({{ searchResults.length }} รายการ)</h3>
+      <button class="btn-refresh" (click)="refreshResults()">
+        <i class="fas fa-sync-alt"></i>
+        อัพเดท
+      </button>
+    </div>
+
+    <div class="results-list">
+      <div 
+        class="result-card" 
+        *ngFor="let repair of searchResults; trackBy: trackByRepairId"
+        (click)="viewRepairDetails(repair)">
+        
+        <div class="result-header">
+          <div class="result-info">
+            <h4>{{ repair.title }}</h4>
+            <p class="ticket-number">เลขที่: {{ repair.ticketNumber }}</p>
+          </div>
+          <div class="result-status" [class]="repair.status">
+            <span class="status-badge">{{ getStatusText(repair.status) }}</span>
+            <div class="status-progress">
+              <div class="progress-bar" [style.width.%]="getProgressPercentage(repair.status)"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-details">
+          <div class="detail-item">
+            <i class="fas fa-map-marker-alt"></i>
+            <span>{{ repair.location }}</span>
+          </div>
+          <div class="detail-item">
+            <i class="fas fa-calendar"></i>
+            <span>{{ repair.createdDate | date:'dd/MM/yyyy HH:mm' }}</span>
+          </div>
+          <div class="detail-item">
+            <i class="fas fa-user-tie"></i>
+            <span>{{ repair.assignedTo || 'ยังไม่ได้มอบหมาย' }}</span>
+          </div>
+        </div>
+
+        <div class="timeline-steps">
+  <div *ngFor="let step of getTimelineSteps(repair); trackBy: trackByTimelineId"
+       class="timeline-step"
+       [class.active]="step.completed"
+       [class.current]="step.current">
+    <div class="step-icon">
+      <i [class]="getTimelineIcon(step.type, step.completed)"></i>
+    </div>
+    <div class="step-content">
+      <h4>{{ step.title }}</h4>
+      <p *ngIf="step.date" class="step-date">
+        {{ step.date | date:'dd/MM/yyyy HH:mm' }}
+      </p>
+      <p *ngIf="step.note" class="step-note">{{ step.note }}</p>
+    </div>
+  </div>
+</div>
+        <div class="result-actions">
+          <button class="btn-secondary" (click)="downloadReport(repair); $event.stopPropagation()">
+            <i class="fas fa-download"></i>
+            ดาวน์โหลด
+          </button>
+          <button class="btn-primary" (click)="viewRepairDetails(repair); $event.stopPropagation()">
+            <i class="fas fa-eye"></i>
+            ดูรายละเอียด
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- No Results Section -->
+  <div class="no-results" *ngIf="hasSearched && searchResults.length === 0">
+    <div class="no-results-icon">
+      <i class="fas fa-search-minus"></i>
+    </div>
+    <h3>ไม่พบข้อมูลที่ค้นหา</h3>
+    <p>กรุณาตรวจสอบข้อมูลที่กรอกและลองค้นหาใหม่อีกครั้ง</p>
+    <div class="no-results-suggestions">
+      <h4>คำแนะนำ:</h4>
+      <ul>
+        <li>ตรวจสอบการสะกดเลขที่คำขอ</li>
+        <li>ตรวจสอบรูปแบบเบอร์โทรศัพท์</li>
+        <li>ลองค้นหาด้วยวิธีอื่น</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Quick Status Check Section -->
+  <div class="quick-status-section" *ngIf="!hasSearched">
+    <div class="section-header">
+      <h3>ตรวจสอบสถานะด่วน</h3>
+      <p>คำขอซ่อมที่มีการอัพเดทล่าสุด</p>
+    </div>
+
+    <div class="quick-status-grid">
+      <div 
+        class="quick-status-card"
+        *ngFor="let repair of getRecentRepairs(); trackBy: trackByRepairId"
+        (click)="viewRepairDetails(repair)">
+        
+        <div class="quick-status-header">
+          <div class="status-indicator" [class]="repair.status">
+            <i [class]="getStatusIcon(repair.status)"></i>
+          </div>
+          <div class="quick-info">
+            <h4>{{ repair.ticketNumber }}</h4>
+            <p>{{ repair.title }}</p>
+          </div>
+        </div>
+
+        <div class="quick-details">
+          <div class="quick-detail">
+            <span class="label">สถานที่:</span>
+            <span class="value">{{ repair.location }}</span>
+          </div>
+          <div class="quick-detail">
+            <span class="label">สถานะ:</span>
+            <span class="value">{{ getStatusText(repair.status) }}</span>
+          </div>
+        </div>
+
+        <div class="quick-progress">
+          <div class="progress-bar" [style.width.%]="getProgressPercentage(repair.status)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Section -->
+  <div class="help-section">
+    <div class="help-card">
+      <div class="help-icon">
+        <i class="fas fa-question-circle"></i>
+      </div>
+      <div class="help-content">
+        <h3>ต้องการความช่วยเหลือ?</h3>
+        <p>หากไม่พบข้อมูลที่ต้องการ สามารถติดต่อเจ้าหน้าที่ได้</p>
+        <div class="help-actions">
+          <button class="btn-help" (click)="contactSupport()">
+            <i class="fas fa-phone"></i>
+            ติดต่อเจ้าหน้าที่
+          </button>
+          <button class="btn-help" (click)="newRepairRequest()">
+            <i class="fas fa-plus"></i>
+            แจ้งซ่อมใหม่
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" *ngIf="selectedRepair" (click)="closeModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>รายละเอียดการซ่อม</h2>
+      <button class="modal-close" (click)="closeModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body" *ngIf="selectedRepair">
+      <div class="modal-section">
+        <h3>ข้อมูลทั่วไป</h3>
+        <div class="modal-info-grid">
+          <div class="info-item">
+            <label>เลขที่คำขอ:</label>
+            <span>{{ selectedRepair.ticketNumber }}</span>
+          </div>
+          <div class="info-item">
+            <label>หัวข้อ:</label>
+            <span>{{ selectedRepair.title }}</span>
+          </div>
+          <div class="info-item">
+            <label>สถานที่:</label>
+            <span>{{ selectedRepair.location }}</span>
+          </div>
+          <div class="info-item">
+            <label>ประเภท:</label>
+            <span>{{ getCategoryText(selectedRepair.category) }}</span>
+          </div>
+          <div class="info-item">
+            <label>ความเร่งด่วน:</label>
+            <span class="priority" [class]="selectedRepair.priority">{{ getPriorityText(selectedRepair.priority) }}</span>
+          </div>
+          <div class="info-item">
+            <label>ผู้แจ้ง:</label>
+            <span>{{ selectedRepair.reporterName }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>รายละเอียดปัญหา</h3>
+        <p class="problem-description">{{ selectedRepair.description }}</p>
+      </div>
+
+      <div class="modal-section" *ngIf="selectedRepair.images && selectedRepair.images.length > 0">
+        <h3>รูปภาพประกอบ</h3>
+        <div class="modal-images">
+          <img 
+            *ngFor="let image of selectedRepair.images; trackBy: trackByImageId"
+            [src]="image.url"
+            [alt]="image.name"
+            (click)="viewImage(image)">
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>ความคืบหน้า</h3>
+        <div class="modal-timeline">
+          <div *ngFor="let step of getTimelineSteps(selectedRepair!); trackBy: trackByTimelineId"
+               class="timeline-step"
+               [class.active]="step.completed"
+               [class.current]="step.current">
+            <div class="step-icon">
+              <i [class]="getTimelineIcon(step.type, step.completed)"></i>
+            </div>
+            <div class="step-content">
+              <h4>{{ step.title }}</h4>
+              <p *ngIf="step.date" class="step-date">
+                {{ step.date | date:'dd/MM/yyyy HH:mm' }}
+              </p>
+              <p *ngIf="step.note" class="step-note">{{ step.note }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="downloadReport(selectedRepair!)">
+        <i class="fas fa-download"></i>
+        ดาวน์โหลดรายงาน
+      </button>
+      <button class="btn-secondary" (click)="shareRepairStatus(selectedRepair!)" *ngIf="selectedRepair.status === 'completed'">
+        <i class="fas fa-star"></i>
+        ให้คะแนน
+      </button>
+      <button class="btn-primary" (click)="closeModal()">
+        <i class="fas fa-check"></i>
+        ปิด
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Rating Modal -->
+<div class="modal-backdrop" *ngIf="ratingModalOpen" (click)="closeRatingModal()">
+  <div class="modal-content rating-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>ให้คะแนนการซ่อม</h2>
+      <button class="modal-close" (click)="closeRatingModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body" *ngIf="selectedRepair">
+      <div class="rating-section">
+        <h3>{{ selectedRepair.title }}</h3>
+        <p>เลขที่: {{ selectedRepair.ticketNumber }}</p>
+        
+        <div class="rating-stars">
+          <span class="rating-label">ความพอใจ:</span>
+          <div class="stars">
+            <i *ngFor="let star of [1,2,3,4,5]" 
+               [class]="selectedRating >= star ? 'fas fa-star active' : 'far fa-star'"
+               (click)="setRating(star)"></i>
+          </div>
+          <span class="rating-text">{{ getRatingDescription(selectedRating) }}</span>
+        </div>
+
+        <div class="rating-comment">
+          <label>ความคิดเห็นเพิ่มเติม:</label>
+          <textarea 
+            [(ngModel)]="ratingComment"
+            placeholder="แสดงความคิดเห็นเกี่ยวกับการซ่อม (ไม่บังคับ)"
+            rows="3"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="closeRatingModal()">
+        ยกเลิก
+      </button>
+      <button class="btn-primary" (click)="submitRating()" [disabled]="selectedRating === 0">
+        <i class="fas fa-star"></i>
+        ส่งคะแนน
+      </button>
+    </div>
+  </div>
+</div>

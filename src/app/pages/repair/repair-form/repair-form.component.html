@@ -1,0 +1,309 @@
+<!-- Header -->
+<div class="header">
+  <div class="header-content">
+    <button class="back-btn" (click)="goBack()">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="header-title">
+      <h1>ฟอร์มแจ้งซ่อม</h1>
+      <p>โรงเรียนทวีธาภิเศก - หน่วยงานอาคารสถานที่</p>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Success Message -->
+  <div class="success-message" [class.show]="submitSuccess">
+    <i class="fas fa-check-circle"></i>
+    แจ้งซ่อมสำเร็จ! ระบบจะส่งเลขที่คำขอให้คุณทาง SMS และอีเมล
+    <div style="margin-top: 10px; font-size: 0.9em;">
+      กำลังนำทางไปหน้าติดตามสถานะ...
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div class="error-message" *ngIf="submitError" style="background: #f8d7da; color: #721c24; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #f5c6cb;">
+    <i class="fas fa-exclamation-triangle"></i>
+    {{ submitError }}
+  </div>
+
+  <div class="form-container">
+    <div class="form-title">
+      <h2>แจ้งปัญหาและขอรับการซ่อมแซม</h2>
+      <p>กรุณากรอกข้อมูลให้ครบถ้วนเพื่อให้เจ้าหน้าที่สามารถดำเนินการได้อย่างรวดเร็ว</p>
+    </div>
+
+    <form [formGroup]="repairForm" (ngSubmit)="onSubmit()" novalidate>
+      
+      <!-- ข้อมูลผู้แจ้ง -->
+      <div class="form-section">
+        <div class="section-title">
+          <div class="section-icon">
+            <i class="fas fa-user"></i>
+          </div>
+          ข้อมูลผู้แจ้ง
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="reporterName">ชื่อ-นามสกุล <span class="required">*</span></label>
+            <input 
+              type="text" 
+              id="reporterName" 
+              formControlName="reporterName" 
+              class="form-control"
+              placeholder="ชื่อ-นามสกุลผู้แจ้ง"
+              [class.error]="hasError('reporterName')">
+            <div class="help-text">ข้อมูลจะถูกดึงจากระบบ Authentication โดยอัตโนมัติ</div>
+            <div class="error-message" *ngIf="hasError('reporterName')">
+              {{ getErrorMessage('reporterName') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="reporterPhone">เบอร์โทรศัพท์ <span class="required">*</span></label>
+            <input 
+              type="tel" 
+              id="reporterPhone" 
+              formControlName="reporterPhone" 
+              class="form-control"
+              placeholder="0XX-XXX-XXXX"
+              (input)="onPhoneInput($event)"
+              [class.error]="hasError('reporterPhone')">
+            <div class="help-text">เพื่อการติดต่อกลับและแจ้งสถานะงาน</div>
+            <div class="error-message" *ngIf="hasError('reporterPhone')">
+              {{ getErrorMessage('reporterPhone') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="position">ตำแหน่ง <span class="required">*</span></label>
+            <select 
+              id="position" 
+              formControlName="position" 
+              class="form-control"
+              [class.error]="hasError('position')">
+              <option value="">-- เลือกตำแหน่ง --</option>
+              <option 
+                *ngFor="let pos of positions; trackBy: trackByValue" 
+                [value]="pos.value">
+                {{ pos.text }}
+              </option>
+            </select>
+            <div class="conditional-field" *ngIf="showOtherPosition">
+              <label for="otherPosition">ระบุตำแหน่ง <span class="required">*</span></label>
+              <input 
+                type="text" 
+                id="otherPosition" 
+                formControlName="otherPosition" 
+                class="form-control" 
+                placeholder="กรุณาระบุตำแหน่ง"
+                [class.error]="hasError('otherPosition')">
+              <div class="error-message" *ngIf="hasError('otherPosition')">
+                {{ getErrorMessage('otherPosition') }}
+              </div>
+            </div>
+            <div class="error-message" *ngIf="hasError('position')">
+              {{ getErrorMessage('position') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="department">สังกัดกลุ่ม <span class="required">*</span></label>
+            <select 
+              id="department" 
+              formControlName="department" 
+              class="form-control"
+              [class.error]="hasError('department')">
+              <option value="">-- เลือกสังกัดกลุ่ม --</option>
+              <option 
+                *ngFor="let dept of departments; trackBy: trackByValue" 
+                [value]="dept.value">
+                {{ dept.text }}
+              </option>
+            </select>
+            <div class="error-message" *ngIf="hasError('department')">
+              {{ getErrorMessage('department') }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- หมวดหมู่งานซ่อม -->
+      <div class="form-section">
+        <div class="section-title">
+          <div class="section-icon">
+            <i class="fas fa-tools"></i>
+          </div>
+          หมวดหมู่งานซ่อม
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="repairCategory">ประเภทหลัก <span class="required">*</span></label>
+            <select 
+              id="repairCategory" 
+              formControlName="repairCategory" 
+              class="form-control"
+              [class.error]="hasError('repairCategory')">
+              <option value="">-- เลือกประเภทหลัก --</option>
+              <option 
+                *ngFor="let cat of repairCategories; trackBy: trackByValue" 
+                [value]="cat.value">
+                {{ cat.text }}
+              </option>
+            </select>
+            <div class="error-message" *ngIf="hasError('repairCategory')">
+              {{ getErrorMessage('repairCategory') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="repairSubCategory">รายการปัญหาย่อย <span class="required">*</span></label>
+            <select 
+              id="repairSubCategory" 
+              formControlName="repairSubCategory" 
+              class="form-control"
+              [class.error]="hasError('repairSubCategory')"
+              [disabled]="!repairForm.get('repairCategory')?.value">
+              <option value="">-- เลือกรายการปัญหา --</option>
+              <option 
+                *ngFor="let subCat of getCurrentSubCategories(); trackBy: trackByValue" 
+                [value]="subCat.value">
+                {{ subCat.text }}
+              </option>
+            </select>
+            <div class="conditional-field" *ngIf="showOtherSubCategory">
+              <label for="otherSubCategory">ระบุปัญหาอื่นๆ <span class="required">*</span></label>
+              <input 
+                type="text" 
+                id="otherSubCategory" 
+                formControlName="otherSubCategory" 
+                class="form-control" 
+                placeholder="กรุณาระบุปัญหาที่พบ"
+                [class.error]="hasError('otherSubCategory')">
+              <div class="error-message" *ngIf="hasError('otherSubCategory')">
+                {{ getErrorMessage('otherSubCategory') }}
+              </div>
+            </div>
+            <div class="error-message" *ngIf="hasError('repairSubCategory')">
+              {{ getErrorMessage('repairSubCategory') }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- รายละเอียดเพิ่มเติม -->
+      <div class="form-section">
+        <div class="section-title">
+          <div class="section-icon">
+            <i class="fas fa-info-circle"></i>
+          </div>
+          รายละเอียดเพิ่มเติม
+        </div>
+
+        <div class="form-group">
+          <label for="location">สถานที่ที่พบปัญหา <span class="required">*</span></label>
+          <input 
+            type="text" 
+            id="location" 
+            formControlName="location" 
+            class="form-control" 
+            placeholder="เช่น อาคาร 3 ห้อง 203, ห้องสมุด, โรงอาหาร"
+            [class.error]="hasError('location')">
+          <div class="help-text">กรุณาระบุสถานที่ให้ชัดเจน เช่น อาคาร ชั้น ห้อง หรือบริเวณที่เฉพาะเจาะจง</div>
+          <div class="error-message" *ngIf="hasError('location')">
+            {{ getErrorMessage('location') }}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="assetCode">เลขครุภัณฑ์ (ถ้ามี)</label>
+          <input 
+            type="text" 
+            id="assetCode" 
+            formControlName="assetCode" 
+            class="form-control" 
+            placeholder="เช่น TH-2024-001, ABC-123">
+          <div class="help-text">ระบุเลขครุภัณฑ์หากอุปกรณ์ที่เสียมีติดป้ายเลขครุภัณฑ์ (ไม่บังคับ)</div>
+        </div>
+
+        <div class="form-group">
+          <label for="description">คำอธิบายปัญหา <span class="required">*</span></label>
+          <textarea 
+            id="description" 
+            formControlName="description" 
+            class="form-control" 
+            rows="4"
+            placeholder="กรุณาอธิบายปัญหาที่พบอย่างละเอียด เช่น อาการเสีย สาเหตุที่คาดว่าเป็น ระดับความร้ายแรง..."
+            [class.error]="hasError('description')"></textarea>
+          <div class="help-text">
+            อธิบายอาการเสีย เหตุการณ์ที่เกิดขึ้น และความร้ายแรงของปัญหา 
+            ยิ่งละเอียดมากจะช่วยให้เจ้าหน้าที่สามารถเตรียมอุปกรณ์และดำเนินการได้อย่างถูกต้อง
+          </div>
+          <div class="error-message" *ngIf="hasError('description')">
+            {{ getErrorMessage('description') }}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="images">แนบรูปภาพประกอบ (ไม่บังคับ)</label>
+          <div class="file-upload" 
+               [class.has-file]="selectedFiles.length > 0"
+               (dragover)="$event.preventDefault()"
+               (dragenter)="$event.preventDefault()"
+               (drop)="onFileDrop($event)">
+            <input 
+              type="file" 
+              id="images" 
+              multiple 
+              accept="image/*" 
+              (change)="onFileSelected($event)">
+            <label for="images" class="file-upload-label">
+              <i class="fas fa-camera"></i>
+              <span *ngIf="selectedFiles.length === 0">เลือกรูปภาพ หรือ ลากไฟล์มาวาง</span>
+              <span *ngIf="selectedFiles.length > 0">เลือกรูปภาพเพิ่มเติม ({{ selectedFiles.length }}/{{ maxFiles }})</span>
+            </label>
+          </div>
+          <div class="help-text">
+            รองรับไฟล์ JPG, PNG, GIF, WebP ขนาดไม่เกิน {{ getFileSize(maxFileSize) }} ต่อไฟล์ 
+            (สูงสุด {{ maxFiles }} ไฟล์)
+          </div>
+          
+          <!-- Image Preview -->
+          <div class="image-preview" *ngIf="imagePreviewUrls.length > 0">
+            <div 
+              class="preview-item" 
+              *ngFor="let url of imagePreviewUrls; let i = index; trackBy: trackByIndex">
+              <img [src]="url" [alt]="'รูปภาพที่ ' + (i + 1)">
+              <button type="button" class="remove-image" (click)="removeImage(i)" title="ลบรูปภาพ">
+                <i class="fas fa-times"></i>
+              </button>
+              <div class="image-info">
+                {{ getFileSize(selectedFiles[i].size || 0) }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Actions -->
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="resetForm()" [disabled]="isSubmitting">
+          <i class="fas fa-undo"></i>
+          ล้างข้อมูล
+        </button>
+        <button 
+          type="submit" 
+          class="btn btn-primary"
+          [class.loading]="isSubmitting"
+          [disabled]="isSubmitting || repairForm.invalid">
+          <i [class]="isSubmitting ? 'fas fa-spinner' : 'fas fa-paper-plane'"></i>
+          {{ isSubmitting ? 'กำลังส่งข้อมูล...' : 'ส่งคำขอแจ้งซ่อม' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
